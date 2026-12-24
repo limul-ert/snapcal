@@ -1,6 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../chat/chat_screen.dart';
+import '../home/main_shell.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -18,6 +18,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _submitEmail() async {
     final email = _emailCtrl.text.trim();
     final pass = _passCtrl.text.trim();
+
     if (email.isEmpty || pass.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email dan password wajib diisi')),
@@ -42,8 +43,9 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
 
       if (Supabase.instance.client.auth.currentSession != null) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const ChatScreen()),
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const MainShell()),
+              (_) => false,
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -81,7 +83,11 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.restaurant_menu, size: 72, color: Color(0xFF2ECC71)),
+              const Icon(
+                Icons.restaurant_menu,
+                size: 72,
+                color: Color(0xFF2ECC71),
+              ),
               const SizedBox(height: 12),
               const Text(
                 'SnapCal',
@@ -93,6 +99,7 @@ class _AuthScreenState extends State<AuthScreen> {
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Email',
                   border: OutlineInputBorder(),
@@ -106,17 +113,25 @@ class _AuthScreenState extends State<AuthScreen> {
                   labelText: 'Password',
                   border: OutlineInputBorder(),
                 ),
+                onSubmitted: (_) => _submitEmail(),
               ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF2ECC71),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                   onPressed: _loading ? null : _submitEmail,
                   child: _loading
                       ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                       : Text(_isSignUp ? 'Daftar' : 'Masuk'),
                 ),

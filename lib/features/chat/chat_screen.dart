@@ -31,15 +31,24 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Bersihkan sintaks markdown sederhana biar tampil rapi di Text biasa
   String _cleanMarkdown(String input) {
-    return input
-        .replaceAll(RegExp(r'\*\*(.*?)\*\*'), r'$1')
-        .replaceAll(RegExp(r'__(.*?)__'), r'$1')
-        .replaceAll(RegExp(r'###\s*'), '')
-        .replaceAll(RegExp(r'##\s*'), '')
-        .replaceAll(RegExp(r'#\s*'), '')
-        .replaceAll(RegExp(r'^\s*---\s*$', multiLine: true), '────────')
-        .replaceAll(RegExp(r'`(.*?)`'), r'$1')
-        .trim();
+    var out = input;
+    out = out.replaceAllMapped(
+      RegExp(r'\*\*(.*?)\*\*'),
+          (m) => m.group(1) ?? '',
+    );
+    out = out.replaceAllMapped(
+      RegExp(r'__(.*?)__'),
+          (m) => m.group(1) ?? '',
+    );
+    out = out.replaceAllMapped(
+      RegExp(r'`(.*?)`'),
+          (m) => m.group(1) ?? '',
+    );
+    out = out.replaceAll(RegExp(r'###\s*'), '');
+    out = out.replaceAll(RegExp(r'##\s*'), '');
+    out = out.replaceAll(RegExp(r'#\s*'), '');
+    out = out.replaceAll(RegExp(r'^\s*---\s*$', multiLine: true), '────────');
+    return out.trim();
   }
 
   Future<String?> _signedUrl(String? path) async {
@@ -153,11 +162,18 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       });
     } catch (e) {
+      String detail = e.toString();
+      if (e is DioException && e.response?.data != null) {
+        final data = e.response!.data;
+        if (data is Map && data['detail'] != null) {
+          detail = data['detail'].toString();
+        }
+      }
       if (!mounted) return;
       setState(() {
         _messages.add({
           'role': 'assistant',
-          'content': 'Gagal terhubung ke server: $e',
+          'content': 'Gagal terhubung ke server: $detail',
           'image_url': '',
           'signed_url': '',
         });
@@ -236,11 +252,18 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       });
     } catch (e) {
+      String detail = e.toString();
+      if (e is DioException && e.response?.data != null) {
+        final data = e.response!.data;
+        if (data is Map && data['detail'] != null) {
+          detail = data['detail'].toString();
+        }
+      }
       if (!mounted) return;
       setState(() {
         _messages.add({
           'role': 'assistant',
-          'content': 'Gagal menganalisa foto: $e',
+          'content': 'Gagal menganalisa foto: $detail',
           'image_url': '',
           'signed_url': '',
         });
@@ -319,8 +342,9 @@ class _ChatScreenState extends State<ChatScreen> {
             onPressed: () async {
               await Supabase.instance.client.auth.signOut();
               if (context.mounted) {
-                Navigator.of(context).pushReplacement(
+                Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(builder: (_) => const AuthScreen()),
+                      (_) => false,
                 );
               }
             },
@@ -340,7 +364,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 final m = _messages[i];
                 final isUser = m['role'] == 'user';
                 final signed = (m['signed_url'] ?? '') as String;
-                final content = _cleanMarkdown((m['content'] ?? '') as String);
+                final content =
+                _cleanMarkdown((m['content'] ?? '') as String);
 
                 return Align(
                   alignment: isUser
@@ -378,7 +403,8 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                         if (signed.isNotEmpty) const SizedBox(height: 6),
-                        if (content.isNotEmpty && content != '[mengirim foto makanan]')
+                        if (content.isNotEmpty &&
+                            content != '[mengirim foto makanan]')
                           Text(
                             content,
                             style: TextStyle(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/env.dart';
 import 'features/auth/auth_screen.dart';
+import 'features/home/main_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,9 @@ class SnapCalApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasSession = Env.isSupabaseConfigured &&
+        Supabase.instance.client.auth.currentSession != null;
+
     return MaterialApp(
       title: 'SnapCal',
       debugShowCheckedModeBanner: false,
@@ -29,7 +33,7 @@ class SnapCalApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2ECC71)),
         useMaterial3: true,
       ),
-      home: const AuthScreen(),
+      home: hasSession ? const MainShell() : const AuthScreen(),
     );
   }
 }
