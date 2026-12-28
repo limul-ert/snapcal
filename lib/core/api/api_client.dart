@@ -6,7 +6,7 @@ class ApiClient {
   static final Dio dio = Dio(
     BaseOptions(
       baseUrl: Env.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
+      connectTimeout: const Duration(seconds: 45),
       receiveTimeout: const Duration(seconds: 60),
     ),
   )..interceptors.add(

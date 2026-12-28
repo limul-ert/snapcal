@@ -1,4 +1,5 @@
-﻿import 'dart:typed_data';
+﻿import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -21,6 +22,13 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _loadingHistory = true;
   bool _pickingImage = false;
 
+  static const Color _navy = Color(0xFF0F1C38);
+  static const Color _deepTeal = Color(0xFF0B4352);
+  static const Color _teal = Color(0xFF157A7A);
+  static const Color _orange = Color(0xFFFA932C);
+  static const Color _iceBg = Color(0xFFF4F7FA);
+  static const Color _border = Color(0xFFD9E4EC);
+
   final List<Map<String, dynamic>> _messages = [];
 
   @override
@@ -29,7 +37,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _loadHistory();
   }
 
-  /// Bersihkan sintaks markdown sederhana biar tampil rapi di Text biasa
   String _cleanMarkdown(String input) {
     var out = input;
     out = out.replaceAllMapped(
@@ -116,7 +123,6 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _msgCtrl.text.trim();
     if (text.isEmpty || _sending) return;
 
-    // Ambil history teks (skip placeholder foto biar konteks AI fokus)
     final historyForApi = _messages
         .where((m) => (m['content'] as String?)?.trim().isNotEmpty == true)
         .where((m) => m['content'] != '[mengirim foto makanan]')
@@ -202,7 +208,6 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
 
-      // Kompres ke 1024px untuk hemat kuota & cepat ke AI
       final raw = await picked.readAsBytes();
       final compressed = await FlutterImageCompress.compressWithList(
         Uint8List.fromList(raw),
@@ -282,21 +287,24 @@ class _ChatScreenState extends State<ChatScreen> {
   void _showPhotoSourceSheet() {
     showModalBottomSheet(
       context: context,
+      backgroundColor: _iceBg,
       builder: (_) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Ambil dari kamera'),
+              leading: const Icon(Icons.camera_alt, color: _orange),
+              title: const Text('Ambil dari kamera',
+                  style: TextStyle(color: _navy)),
               onTap: () {
                 Navigator.pop(context);
                 _pickAndSendPhoto(ImageSource.camera);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Pilih dari galeri'),
+              leading: const Icon(Icons.photo_library, color: _orange),
+              title: const Text('Pilih dari galeri',
+                  style: TextStyle(color: _navy)),
               onTap: () {
                 Navigator.pop(context);
                 _pickAndSendPhoto(ImageSource.gallery);
@@ -329,12 +337,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = Supabase.instance.client.auth.currentUser;
-
     return Scaffold(
+      backgroundColor: _iceBg,
       appBar: AppBar(
         title: const Text('NutriBot — SnapCal'),
-        backgroundColor: const Color(0xFF2ECC71),
+        backgroundColor: _navy,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -355,7 +362,7 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Expanded(
             child: _loadingHistory
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: CircularProgressIndicator(color: _orange))
                 : ListView.builder(
               controller: _scrollCtrl,
               padding: const EdgeInsets.all(12),
@@ -378,10 +385,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxWidth: MediaQuery.of(context).size.width * 0.78,
                     ),
                     decoration: BoxDecoration(
-                      color: isUser
-                          ? const Color(0xFF2ECC71)
-                          : Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(14),
+                      color: isUser ? _teal : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: isUser
+                          ? null
+                          : Border.all(color: _border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,8 +405,9 @@ class _ChatScreenState extends State<ChatScreen> {
                               errorBuilder: (_, __, ___) => Container(
                                 width: 200,
                                 height: 200,
-                                color: Colors.black12,
-                                child: const Icon(Icons.broken_image),
+                                color: _border,
+                                child: const Icon(Icons.broken_image,
+                                    color: _navy),
                               ),
                             ),
                           ),
@@ -408,9 +417,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text(
                             content,
                             style: TextStyle(
-                              color: isUser
-                                  ? Colors.white
-                                  : Colors.black87,
+                              color: isUser ? Colors.white : _navy,
                               height: 1.35,
                             ),
                           ),
@@ -422,9 +429,19 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
           if (_sending)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
-              child: Text('NutriBot sedang memproses...'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: _border),
+                ),
+                child: const _TypingDots(color: _navy),
+              ),
             ),
           SafeArea(
             child: Padding(
@@ -432,10 +449,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(
-                      Icons.camera_alt,
-                      color: Color(0xFF2ECC71),
-                    ),
+                    icon: const Icon(Icons.camera_alt, color: _teal),
                     onPressed: _sending || _pickingImage
                         ? null
                         : _showPhotoSourceSheet,
@@ -447,7 +461,6 @@ class _ChatScreenState extends State<ChatScreen> {
                       enabled: !_sending,
                       decoration: const InputDecoration(
                         hintText: 'Ketik makanan atau pertanyaan...',
-                        border: OutlineInputBorder(),
                       ),
                       onSubmitted: (_) => _sendMessage(),
                     ),
@@ -455,22 +468,82 @@ class _ChatScreenState extends State<ChatScreen> {
                   const SizedBox(width: 6),
                   FilledButton(
                     onPressed: _sending ? null : _sendMessage,
-                    child: const Icon(Icons.send),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _orange,
+                      minimumSize: const Size(48, 48),
+                      padding: const EdgeInsets.all(12),
+                    ),
+                    child: const Icon(Icons.send_rounded, color: Colors.white),
                   ),
                 ],
               ),
             ),
           ),
-          if (user != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                'Login sebagai: ${user.email ?? ''}',
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
-              ),
-            ),
         ],
       ),
+    );
+  }
+}
+
+class _TypingDots extends StatefulWidget {
+  final Color color;
+  const _TypingDots({this.color = const Color(0xFF0F1C38)});
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final phase = (_controller.value + i * 0.18) % 1.0;
+            final sine = math.sin(phase * math.pi).clamp(0.0, 1.0);
+            final dy = -3.0 * sine;
+            final opacity = 0.35 + 0.65 * sine;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2.5),
+              child: Transform.translate(
+                offset: Offset(0, dy),
+                child: Opacity(
+                  opacity: opacity,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: widget.color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 }
